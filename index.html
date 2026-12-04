@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <meta
+      name="description"
+      content="Explore destinations, discover attractions, and organize your next trip with TravelExplorer."
+    />
+    <meta name="author" content="Bruna Riguetto" />
+
+    <title>TravelExplorer | Plan Your Next Adventure</title>
+
+    <link rel="stylesheet" href="./src/css/styles.css" />
+    <script type="module" src="./src/js/main.js"></script>
+  </head>
+
+  <body>
+    <!-- Header and Main Navigation -->
+    <header>
+      <h1>TravelExplorer</h1>
+
+      <nav aria-label="Main navigation">
+        <ul>
+          <li><a href="#search-view">Explore</a></li>
+          <li><a href="#details-view">City Details</a></li>
+          <li><a href="#planner-view">My Travel Planner</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <!-- Main Application Content -->
+    <main id="main-content">
+      <div id="view-container">
+
+        <!-- Search Cities View -->
+        <section id="search-view" class="view">
+          <h2>Explore Destinations</h2>
+
+          <p>
+            Discover cities around the world and start planning
+            your next adventure.
+          </p>
+
+          <form id="search-form">
+            <label for="city-search">
+              Where would you like to go?
+            </label>
+
+            <input
+              type="search"
+              id="city-search"
+              name="city"
+              placeholder="Enter a city name..."
+            />
+
+            <button type="submit">Search</button>
+          </form>
+
+          <section id="search-results">
+            <h3>Explore the world</h3>
+            <p>Your search results will appear here.</p>
+          </section>
+        </section>
+
+        <!-- City Details View -->
+        <section id="details-view" class="view" hidden>
+          <h2>City Details</h2>
+
+          <div id="city-information">
+            <h3 id="city-name">Selected City</h3>
+
+            <p id="city-country">
+              Country information will appear here.
+            </p>
+
+            <p id="city-currency">
+              Currency information will appear here.
+            </p>
+          </div>
+
+          <section id="city-attractions">
+            <h3>Places to Explore</h3>
+            <p>
+              Discover popular attractions in this destination.
+            </p>
+          </section>
+
+          <button id="add-to-favorites" type="button">
+            Add to Favorites
+          </button>
+
+          <button id="back-to-search" type="button">
+            Back to Search
+          </button>
+        </section>
+
+        <!-- My Travel Planner View -->
+        <section id="planner-view" class="view" hidden>
+          <h2>My Travel Planner</h2>
+
+          <p>
+            Organize your favorite destinations and create
+            your own travel itinerary.
+          </p>
+
+          <section id="saved-destinations">
+            <h3>My Saved Destinations</h3>
+            <p>Your favorite destinations will appear here.</p>
+          </section>
+
+          <section id="daily-itinerary">
+            <h3>My Daily Itinerary</h3>
+
+            <div id="itinerary-days">
+              <article class="itinerary-day">
+                <h4>Day 1</h4>
+                <p>No activities added yet.</p>
+              </article>
+            </div>
+          </section>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      <p>&copy; 2026 TravelExplorer. All rights reserved.</p>
+    </footer>
+  </body>
+</html>
