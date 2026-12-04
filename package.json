@@ -1,0 +1,27 @@
+{
+  "name": "travelexplorer",
+  "version": "1.0.0",
+  "description": "A web application for exploring travel destinations and organizing trip plans.",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+    },
+  
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BrunaRiguetto/travelexplorer.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/BrunaRiguetto/travelexplorer/issues"
+  },
+  "homepage": "https://github.com/BrunaRiguetto/travelexplorer#readme",
+  "devDependencies": {
+    "vite": "^8.4.1"
+  }
+}
