@@ -39,7 +39,8 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          VITE_GEOAPIFY_KEY: ${{ secrets.VITE_GEOAPIFY_KEY }}
+          VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_KEY }}
+          VITE_RESTCOUNTRIES_API_KEY: ${{ secrets.VITE_RESTCOUNTRIES_API_KEY }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

@@ -207,6 +207,68 @@ button:hover {
 }
 
 /* =================================
+   Country Information Card
+   (City Details view: flag, capital, region,
+   currency, languages and population)
+================================= */
+
+.country-card {
+  display: grid;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm);
+  background-color: var(--color-secondary);
+  border-radius: var(--border-radius);
+  animation: fade-in-up 0.4s ease-out;
+}
+
+.country-card h4 {
+  margin: 0;
+}
+
+.country-flag {
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.country-card dl {
+  margin: 0;
+}
+
+.country-card dt {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.country-card dd {
+  margin: 0 0 var(--spacing-xs);
+}
+
+/* =================================
+   Animations
+================================= */
+
+/* Content fades in and slides up slightly when it loads */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Respect users who prefer reduced motion (accessibility) */
+@media (prefers-reduced-motion: reduce) {
+  .country-card {
+    animation: none;
+  }
+}
+
+/* =================================
    Footer
 ================================= */
 
