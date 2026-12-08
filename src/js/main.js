@@ -1,16 +1,12 @@
-
-import { showView } from "./modules/navigation.js";
-
-import {
-  searchCities,
-  getAttractions,
-} from "./api/geoapify.js";
-
+// Application entry point: wires modules and event listeners together
+import { showView, initNavigation } from "./modules/navigation.js";
+import { searchCities } from "./api/geoapify.js";
+import { getTopAttractions } from "./api/wikipedia.js";
 import { getCountryInfo } from "./api/countries.js";
-
 import {
   renderCityResults,
   renderAttractions,
+  renderCountryInfo,
   renderMessage,
 } from "./modules/rendering.js";
 
@@ -19,98 +15,105 @@ const searchForm = document.querySelector("#search-form");
 const citySearch = document.querySelector("#city-search");
 const searchResults = document.querySelector("#search-results");
 const cityName = document.querySelector("#city-name");
-const cityCountry = document.querySelector("#city-country");
-const cityCurrency = document.querySelector("#city-currency");
-const attractionsContainer = document.querySelector("#city-attractions");
+const cityLocation = document.querySelector("#city-location");
+const countryInfo = document.querySelector("#country-info");
+const attractionsContainer = document.querySelector("#attractions-list");
 const favoriteButton = document.querySelector("#add-to-favorites");
 const backButton = document.querySelector("#back-to-search");
 
+const FAVORITES_KEY = "travelexplorer-favorites";
+const FAVORITE_LABEL = "Add to Favorites";
+
 let selectedCity = null;
 
-// Initialize application
-showView("search-view");
-
-// Search event
-searchForm.addEventListener("submit", async (event) => {
+/**
+ * Search for cities and display the results.
+ * @param {SubmitEvent} event
+ */
+async function handleSearch(event) {
   event.preventDefault();
 
   const query = citySearch.value.trim();
-
   if (!query) return;
 
   renderMessage(searchResults, "Searching cities...");
 
   try {
     const cities = await searchCities(query);
-
     renderCityResults(cities, searchResults, selectCity);
   } catch (error) {
     renderMessage(searchResults, error.message);
   }
-});
+}
 
-// Select city
+/**
+ * Open the details view for a city and load its data.
+ * @param {object} city
+ */
 async function selectCity(city) {
   selectedCity = city;
+  favoriteButton.textContent = FAVORITE_LABEL;
 
   showView("details-view");
 
-  cityName.textContent = city.city || city.name;
-  cityCountry.textContent = city.country || "Country unavailable";
-  cityCurrency.textContent = "Loading country information...";
-
+  cityName.textContent = city.city || city.name || "Selected city";
+  cityLocation.textContent = [city.state, city.country]
+    .filter(Boolean)
+    .join(", ");
+  renderMessage(countryInfo, "Loading country information...");
   renderMessage(attractionsContainer, "Loading attractions...");
 
   try {
-    const country = await getCountryInfo(city.country);
-
-    const currencies = country.currencies
-      ? Object.values(country.currencies)
-          .map((currency) => `${currency.name} (${currency.symbol || ""})`)
-          .join(", ")
-      : "Not available";
-
-    cityCurrency.textContent = `Currency: ${currencies}`;
+    const country = await getCountryInfo(city.country, city.country_code);
+    renderCountryInfo(country, countryInfo);
   } catch (error) {
-    cityCurrency.textContent = "Currency information unavailable.";
+    console.error("Country lookup failed:", error);
+    renderMessage(countryInfo, "Country information unavailable.");
   }
 
   try {
-    const attractions = await getAttractions(city.lat, city.lon);
-
+    const attractions = await getTopAttractions(
+      city.lat,
+      city.lon,
+      city.city || city.name
+    );
     renderAttractions(attractions, attractionsContainer);
   } catch (error) {
     renderMessage(attractionsContainer, error.message);
   }
 }
 
-// Save favorite
-favoriteButton.addEventListener("click", () => {
+/**
+ * Save the selected city to localStorage favorites.
+ */
+function handleFavorite() {
   if (!selectedCity) return;
 
-  const favorites = JSON.parse(
-    localStorage.getItem("travelexplorer-favorites") || "[]"
-  );
-
+  const favorites = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
   const alreadySaved = favorites.some(
     (city) => city.place_id === selectedCity.place_id
   );
 
-  if (!alreadySaved) {
-    favorites.push(selectedCity);
-
-    localStorage.setItem(
-      "travelexplorer-favorites",
-      JSON.stringify(favorites)
-    );
-
-    favoriteButton.textContent = "Added to favorites!";
-  } else {
+  if (alreadySaved) {
     favoriteButton.textContent = "Already in favorites";
+    return;
   }
-});
 
-// Back to search
-backButton.addEventListener("click", () => {
-  showView("search-view");
-});
+  favorites.push(selectedCity);
+  localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+  favoriteButton.textContent = "Added to favorites!";
+}
+
+/**
+ * Register every event listener in one place.
+ */
+function setupEventListeners() {
+  initNavigation();
+  searchForm.addEventListener("submit", handleSearch);
+  favoriteButton.addEventListener("click", handleFavorite);
+  backButton.addEventListener("click", () => showView("search-view"));
+}
+
+// Initialize application
+showView("search-view");
+setupEventListeners();
