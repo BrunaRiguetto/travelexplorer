@@ -66,3 +66,21 @@ export function formatPopulation(population) {
   if (typeof population !== "number") return NOT_AVAILABLE;
   return population.toLocaleString("en-US");
 }
+
+/**
+ * Turn Geoapify category codes into one readable label.
+ * Prefers a tourism category, e.g. "tourism.sights.place_of_worship"
+ * becomes "Place of worship".
+ * @param {string[]} [categories]
+ * @returns {string}
+ */
+export function formatCategory(categories) {
+  if (!Array.isArray(categories) || !categories.length) return "";
+
+  const tourism = categories.filter((category) => category.startsWith("tourism"));
+  const pool = tourism.length ? tourism : categories;
+  const mostSpecific = pool.reduce((a, b) => (b.length > a.length ? b : a));
+
+  const label = mostSpecific.split(".").pop().replaceAll("_", " ");
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}

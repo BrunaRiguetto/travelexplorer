@@ -7,7 +7,20 @@ import {
 } from "../utils/format.js";
 
 /**
- * Render a list of city cards.
+ * Create a card whose fade-in is staggered by its position in the list.
+ * @param {string} className
+ * @param {number} index
+ * @returns {HTMLElement}
+ */
+function createCard(className, index) {
+  const card = document.createElement("article");
+  card.className = className;
+  card.style.setProperty("--card-index", Math.min(index, 10));
+  return card;
+}
+
+/**
+ * Render a grid of city cards.
  * @param {object[]} cities
  * @param {HTMLElement} container
  * @param {(city: object) => void} onSelect Called when a city is chosen
@@ -20,25 +33,29 @@ export function renderCityResults(cities, container, onSelect) {
     return;
   }
 
-  cities.forEach((city) => {
-    const card = document.createElement("article");
-    card.className = "city-card";
+  const grid = document.createElement("div");
+  grid.className = "card-grid";
+
+  cities.forEach((city, index) => {
+    const cityName = city.city || city.name || "Unknown city";
+    const card = createCard("city-card", index);
 
     const name = document.createElement("h3");
-    name.textContent = city.city || city.name || "Unknown city";
+    name.textContent = cityName;
 
-    const country = document.createElement("p");
-    country.textContent = city.country || "";
+    const location = document.createElement("p");
+    location.textContent = [city.state, city.country].filter(Boolean).join(", ");
 
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = "Explore destination";
-
+    button.textContent = `Explore ${cityName}`;
     button.addEventListener("click", () => onSelect(city));
 
-    card.append(name, country, button);
-    container.appendChild(card);
+    card.append(name, location, button);
+    grid.appendChild(card);
   });
+
+  container.appendChild(grid);
 }
 
 /**
@@ -51,8 +68,8 @@ export function renderMessage(container, message) {
 }
 
 /**
- * Render a list of attraction cards.
- * @param {object[]} attractions GeoJSON features from Geoapify
+ * Render a grid of attraction cards (most popular first).
+ * @param {object[]} attractions From getTopAttractions()
  * @param {HTMLElement} container
  */
 export function renderAttractions(attractions, container) {
@@ -63,21 +80,69 @@ export function renderAttractions(attractions, container) {
     return;
   }
 
-  attractions.forEach((attraction) => {
-    const properties = attraction.properties;
+  const grid = document.createElement("div");
+  grid.className = "card-grid";
 
-    const card = document.createElement("article");
-    card.className = "attraction-card";
+  attractions.forEach((attraction, index) => {
+    const card = createCard("attraction-card", index);
+
+    if (attraction.thumbnail) {
+      const image = document.createElement("img");
+      image.src = attraction.thumbnail;
+      image.alt = ""; // Decorative: the name is in the heading below
+      image.loading = "lazy";
+      image.width = 400;
+      image.height = 250;
+      image.className = "attraction-image";
+      card.append(image);
+    }
+
+    const rank = document.createElement("span");
+    rank.className = "tag";
+    rank.textContent = `#${index + 1}`;
 
     const name = document.createElement("h4");
-    name.textContent = properties.name || "Unnamed attraction";
+    name.textContent = attraction.name;
+    card.append(rank, name);
 
-    const address = document.createElement("p");
-    address.textContent = properties.formatted || "";
+    if (attraction.description) {
+      const description = document.createElement("p");
+      description.className = "attraction-description";
+      description.textContent = attraction.description;
+      card.append(description);
+    }
 
-    card.append(name, address);
-    container.appendChild(card);
+    const links = document.createElement("div");
+    links.className = "card-links";
+
+    const wikiLink = document.createElement("a");
+    wikiLink.className = "wiki-link";
+    wikiLink.href = attraction.url;
+    wikiLink.target = "_blank";
+    wikiLink.rel = "noopener noreferrer";
+    wikiLink.textContent = "Read more";
+
+    const mapLink = document.createElement("a");
+    mapLink.className = "map-link";
+    mapLink.href = `https://www.openstreetmap.org/?mlat=${attraction.lat}&mlon=${attraction.lon}#map=17/${attraction.lat}/${attraction.lon}`;
+    mapLink.target = "_blank";
+    mapLink.rel = "noopener noreferrer";
+    mapLink.textContent = "View on map";
+
+    // Extra context for screen readers
+    [wikiLink, mapLink].forEach((link) => {
+      const hint = document.createElement("span");
+      hint.className = "visually-hidden";
+      hint.textContent = ` about ${attraction.name} (opens in a new tab)`;
+      link.append(hint);
+      links.append(link);
+    });
+
+    card.append(links);
+    grid.appendChild(card);
   });
+
+  container.appendChild(grid);
 }
 
 /**
@@ -94,20 +159,25 @@ export function renderCountryInfo(country, container) {
   const countryName = country.names?.common || "Country";
   const flagUrl = country.flag?.url_svg || country.flag?.url_png;
 
+  const heading = document.createElement("div");
+  heading.className = "country-heading";
+
   if (flagUrl) {
     const flag = document.createElement("img");
     flag.src = flagUrl;
     flag.alt = country.flag.description || `Flag of ${countryName}`;
-    flag.width = 96;
-    flag.height = 64;
+    flag.width = 72;
+    flag.height = 48;
     flag.className = "country-flag";
-    card.append(flag);
+    heading.append(flag);
   }
 
   const title = document.createElement("h4");
   title.textContent = countryName;
+  heading.append(title);
 
-  const details = document.createElement("dl");
+  const facts = document.createElement("dl");
+  facts.className = "country-facts";
 
   const rows = [
     ["Capital", formatCapitals(country.capitals)],
@@ -118,15 +188,20 @@ export function renderCountryInfo(country, container) {
   ];
 
   rows.forEach(([label, value]) => {
+    // A div around each dt/dd pair is valid HTML and lets CSS lay them out in a grid
+    const fact = document.createElement("div");
+    fact.className = "country-fact";
+
     const term = document.createElement("dt");
     term.textContent = label;
 
     const description = document.createElement("dd");
     description.textContent = value || "Not available";
 
-    details.append(term, description);
+    fact.append(term, description);
+    facts.append(fact);
   });
 
-  card.append(title, details);
+  card.append(heading, facts);
   container.appendChild(card);
 }

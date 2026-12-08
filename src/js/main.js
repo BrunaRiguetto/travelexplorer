@@ -1,6 +1,7 @@
 // Application entry point: wires modules and event listeners together
 import { showView, initNavigation } from "./modules/navigation.js";
-import { searchCities, getAttractions } from "./api/geoapify.js";
+import { searchCities } from "./api/geoapify.js";
+import { getTopAttractions } from "./api/wikipedia.js";
 import { getCountryInfo } from "./api/countries.js";
 import {
   renderCityResults,
@@ -14,8 +15,9 @@ const searchForm = document.querySelector("#search-form");
 const citySearch = document.querySelector("#city-search");
 const searchResults = document.querySelector("#search-results");
 const cityName = document.querySelector("#city-name");
+const cityLocation = document.querySelector("#city-location");
 const countryInfo = document.querySelector("#country-info");
-const attractionsContainer = document.querySelector("#city-attractions");
+const attractionsContainer = document.querySelector("#attractions-list");
 const favoriteButton = document.querySelector("#add-to-favorites");
 const backButton = document.querySelector("#back-to-search");
 
@@ -55,6 +57,9 @@ async function selectCity(city) {
   showView("details-view");
 
   cityName.textContent = city.city || city.name || "Selected city";
+  cityLocation.textContent = [city.state, city.country]
+    .filter(Boolean)
+    .join(", ");
   renderMessage(countryInfo, "Loading country information...");
   renderMessage(attractionsContainer, "Loading attractions...");
 
@@ -67,7 +72,11 @@ async function selectCity(city) {
   }
 
   try {
-    const attractions = await getAttractions(city.lat, city.lon);
+    const attractions = await getTopAttractions(
+      city.lat,
+      city.lon,
+      city.city || city.name
+    );
     renderAttractions(attractions, attractionsContainer);
   } catch (error) {
     renderMessage(attractionsContainer, error.message);

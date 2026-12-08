@@ -79,27 +79,32 @@
           <h2>City Details</h2>
 
           <div id="city-information">
-            <h3 id="city-name">Selected City</h3>
+            <div class="city-header">
+              <h3 id="city-name">Selected City</h3>
+              <p id="city-location"></p>
+            </div>
+
             <div id="country-info" aria-live="polite">
               <p>Country information will appear here.</p>
             </div>
           </div>
 
-          <section id="city-attractions">
-            <h3>Places to Explore</h3>
-            <div id="city-attractions" aria-live="polite"></div>
-            <p>
-              Discover popular attractions in this destination.
-            </p>
+          <section id="city-attractions" aria-labelledby="attractions-heading">
+            <h3 id="attractions-heading">Places to Explore</h3>
+            <div id="attractions-list" aria-live="polite">
+              <p>Discover popular attractions in this destination.</p>
+            </div>
           </section>
 
-          <button id="add-to-favorites" type="button">
-            Add to Favorites
-          </button>
+          <div class="actions">
+            <button id="add-to-favorites" type="button">
+              Add to Favorites
+            </button>
 
-          <button id="back-to-search" type="button">
-            Back to Search
-          </button>
+            <button id="back-to-search" type="button" class="button-secondary">
+              Back to Search
+            </button>
+          </div>
         </section>
 
         <!-- My Travel Planner View -->
