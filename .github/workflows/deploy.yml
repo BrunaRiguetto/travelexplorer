@@ -35,6 +35,14 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+      
+      - name: Check secrets
+        run: |
+          if [ -z "$GEOAPIFY" ]; then echo "Geoapify secret is EMPTY or not found"; else echo "Geoapify secret found (${#GEOAPIFY} characters)"; fi
+          if [ -z "$COUNTRIES" ]; then echo "REST Countries secret is EMPTY or not found"; else echo "REST Countries secret found (${#COUNTRIES} characters)"; fi
+        env:
+          GEOAPIFY: ${{ secrets.VITE_GEOAPIFY_KEY }}
+          COUNTRIES: ${{ secrets.VITE_RESTCOUNTRIES_API_KEY }}
 
       - name: Build
         run: npm run build
