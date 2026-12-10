@@ -1,5 +1,5 @@
 // Application entry point: wires modules and event listeners together
-import { showView, initNavigation } from "./modules/navigation.js";
+import { getInitialView, showView, initNavigation } from "./modules/navigation.js";
 import { searchCities } from "./api/geoapify.js";
 import { getTopAttractions } from "./api/wikipedia.js";
 import { getCountryInfo } from "./api/countries.js";
@@ -186,6 +186,6 @@ function setupEventListeners() {
 }
 
 // Initialize application
-showView("search-view");
+showView(getInitialView());
 setupEventListeners();
 refreshSavedLists();
