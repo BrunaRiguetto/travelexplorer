@@ -71,8 +71,12 @@ export function renderMessage(container, message) {
  * Render a grid of attraction cards (most popular first).
  * @param {object[]} attractions From getTopAttractions()
  * @param {HTMLElement} container
+ * @param {object} [options]
+ * @param {(attraction: object) => boolean} [options.onToggle] Saves or unsaves
+ *   the attraction and returns true if it is saved afterwards
+ * @param {(attraction: object) => boolean} [options.isSaved] Is it saved now?
  */
-export function renderAttractions(attractions, container) {
+export function renderAttractions(attractions, container, options = {}) {
   container.replaceChildren();
 
   if (!attractions.length) {
@@ -139,10 +143,96 @@ export function renderAttractions(attractions, container) {
     });
 
     card.append(links);
+
+    if (options.onToggle) {
+      const saveButton = document.createElement("button");
+      saveButton.type = "button";
+      saveButton.className = "button-secondary save-button";
+
+      const setLabel = (saved) => {
+        const label = saved ? "Saved" : "Save";
+        saveButton.textContent = label;
+        saveButton.setAttribute("aria-label", `${label} ${attraction.name}`);
+      };
+
+      setLabel(options.isSaved ? options.isSaved(attraction) : false);
+      saveButton.addEventListener("click", () => {
+        setLabel(options.onToggle(attraction));
+      });
+
+      card.append(saveButton);
+    }
+
     grid.appendChild(card);
   });
 
   container.appendChild(grid);
+}
+
+/**
+ * Render a list of saved items with Remove (and optional Open) buttons.
+ * @param {object[]} items Saved items ({name, subtitle})
+ * @param {HTMLElement} container
+ * @param {object} options
+ * @param {string} options.emptyMessage Shown when the list is empty
+ * @param {string} [options.openLabel] Text for the Open button
+ * @param {(item: object) => void} [options.onOpen]
+ * @param {(item: object) => void} options.onRemove
+ */
+export function renderSavedList(items, container, options) {
+  container.replaceChildren();
+
+  if (!items.length) {
+    const message = document.createElement("p");
+    message.textContent = options.emptyMessage;
+    container.append(message);
+    return;
+  }
+
+  const list = document.createElement("ul");
+  list.className = "saved-list";
+
+  items.forEach((item) => {
+    const entry = document.createElement("li");
+    entry.className = "saved-item";
+
+    const text = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = item.name;
+    text.append(name);
+
+    if (item.subtitle) {
+      const subtitle = document.createElement("span");
+      subtitle.className = "saved-subtitle";
+      subtitle.textContent = item.subtitle;
+      text.append(subtitle);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "saved-actions";
+
+    if (options.onOpen) {
+      const openButton = document.createElement("button");
+      openButton.type = "button";
+      openButton.textContent = options.openLabel || "Open";
+      openButton.setAttribute("aria-label", `${openButton.textContent} ${item.name}`);
+      openButton.addEventListener("click", () => options.onOpen(item));
+      actions.append(openButton);
+    }
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "button-secondary";
+    removeButton.textContent = "Remove";
+    removeButton.setAttribute("aria-label", `Remove ${item.name} from saved`);
+    removeButton.addEventListener("click", () => options.onRemove(item));
+    actions.append(removeButton);
+
+    entry.append(text, actions);
+    list.append(entry);
+  });
+
+  container.append(list);
 }
 
 /**

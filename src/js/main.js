@@ -4,10 +4,17 @@ import { searchCities } from "./api/geoapify.js";
 import { getTopAttractions } from "./api/wikipedia.js";
 import { getCountryInfo } from "./api/countries.js";
 import {
-  renderCityResults,
+  getFavorites,
+  isFavorite,
+  removeFavorite,
+  toggleFavorite,
+} from "./modules/favorites.js";
+import {
   renderAttractions,
+  renderCityResults,
   renderCountryInfo,
   renderMessage,
+  renderSavedList,
 } from "./modules/rendering.js";
 
 // HTML elements
@@ -20,11 +27,81 @@ const countryInfo = document.querySelector("#country-info");
 const attractionsContainer = document.querySelector("#attractions-list");
 const favoriteButton = document.querySelector("#add-to-favorites");
 const backButton = document.querySelector("#back-to-search");
-
-const FAVORITES_KEY = "travelexplorer-favorites";
-const FAVORITE_LABEL = "Add to Favorites";
+const savedCitiesList = document.querySelector("#saved-cities-list");
+const savedAttractionsList = document.querySelector("#saved-attractions-list");
 
 let selectedCity = null;
+
+/**
+ * Convert a Geoapify result, or a saved city, into one consistent shape.
+ * @param {object} city
+ * @returns {object}
+ */
+function toCity(city) {
+  return {
+    id: city.id || city.place_id,
+    name: city.city || city.name || "Selected city",
+    subtitle: [city.state, city.country].filter(Boolean).join(", "),
+    state: city.state,
+    country: city.country,
+    country_code: city.country_code,
+    lat: city.lat,
+    lon: city.lon,
+  };
+}
+
+/**
+ * Show "Add" or "Remove" on the city button, depending on what is saved.
+ */
+function updateFavoriteButton() {
+  if (!selectedCity) return;
+
+  favoriteButton.textContent = isFavorite("cities", selectedCity.id)
+    ? "Remove from Favorites"
+    : "Add to Favorites";
+}
+
+/**
+ * Redraw the saved destinations and attractions in the Planner view.
+ */
+function refreshSavedLists() {
+  renderSavedList(getFavorites("cities"), savedCitiesList, {
+    emptyMessage:
+      "No saved destinations yet. Explore a city and add it to your favorites.",
+    openLabel: "Explore",
+    onOpen: selectCity,
+    onRemove: (item) => {
+      removeFavorite("cities", item.id);
+      updateFavoriteButton();
+      refreshSavedLists();
+    },
+  });
+
+  renderSavedList(getFavorites("attractions"), savedAttractionsList, {
+    emptyMessage:
+      "No saved attractions yet. Use the Save button on an attraction card.",
+    onRemove: (item) => {
+      removeFavorite("attractions", item.id);
+      refreshSavedLists();
+    },
+  });
+}
+
+/**
+ * Save or unsave an attraction.
+ * @param {object} attraction
+ * @returns {boolean} True if the attraction is saved afterwards
+ */
+function handleAttractionToggle(attraction) {
+  const saved = toggleFavorite("attractions", {
+    id: attraction.id,
+    name: attraction.name,
+    subtitle: selectedCity ? selectedCity.name : "",
+  });
+
+  refreshSavedLists();
+  return saved;
+}
 
 /**
  * Search for cities and display the results.
@@ -51,20 +128,21 @@ async function handleSearch(event) {
  * @param {object} city
  */
 async function selectCity(city) {
-  selectedCity = city;
-  favoriteButton.textContent = FAVORITE_LABEL;
+  selectedCity = toCity(city);
+  updateFavoriteButton();
 
   showView("details-view");
 
-  cityName.textContent = city.city || city.name || "Selected city";
-  cityLocation.textContent = [city.state, city.country]
-    .filter(Boolean)
-    .join(", ");
+  cityName.textContent = selectedCity.name;
+  cityLocation.textContent = selectedCity.subtitle;
   renderMessage(countryInfo, "Loading country information...");
   renderMessage(attractionsContainer, "Loading attractions...");
 
   try {
-    const country = await getCountryInfo(city.country, city.country_code);
+    const country = await getCountryInfo(
+      selectedCity.country,
+      selectedCity.country_code
+    );
     renderCountryInfo(country, countryInfo);
   } catch (error) {
     console.error("Country lookup failed:", error);
@@ -73,35 +151,28 @@ async function selectCity(city) {
 
   try {
     const attractions = await getTopAttractions(
-      city.lat,
-      city.lon,
-      city.city || city.name
+      selectedCity.lat,
+      selectedCity.lon,
+      selectedCity.name
     );
-    renderAttractions(attractions, attractionsContainer);
+    renderAttractions(attractions, attractionsContainer, {
+      onToggle: handleAttractionToggle,
+      isSaved: (attraction) => isFavorite("attractions", attraction.id),
+    });
   } catch (error) {
     renderMessage(attractionsContainer, error.message);
   }
 }
 
 /**
- * Save the selected city to localStorage favorites.
+ * Save the selected city, or remove it if it is already saved.
  */
 function handleFavorite() {
   if (!selectedCity) return;
 
-  const favorites = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
-  const alreadySaved = favorites.some(
-    (city) => city.place_id === selectedCity.place_id
-  );
-
-  if (alreadySaved) {
-    favoriteButton.textContent = "Already in favorites";
-    return;
-  }
-
-  favorites.push(selectedCity);
-  localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
-  favoriteButton.textContent = "Added to favorites!";
+  toggleFavorite("cities", selectedCity);
+  updateFavoriteButton();
+  refreshSavedLists();
 }
 
 /**
@@ -117,3 +188,4 @@ function setupEventListeners() {
 // Initialize application
 showView("search-view");
 setupEventListeners();
+refreshSavedLists();
