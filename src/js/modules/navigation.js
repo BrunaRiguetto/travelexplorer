@@ -4,7 +4,7 @@ const navLinks = document.querySelectorAll("nav a");
 
 // Views that can be restored after a page refresh.
 // City Details needs a selected city, which a refresh clears.
-const RESTORABLE_VIEWS = ["search-view", "planner-view"];
+const RESTORABLE_VIEWS = ["search-view", "planner-view", "details-view"];
 
 /**
  * Show one view, hide the others, and remember it in the URL hash

@@ -483,6 +483,33 @@ nav a:focus-visible {
 }
 
 /* =================================
+   Recent Searches
+================================= */
+
+#recent-searches {
+  margin-bottom: var(--spacing-md);
+}
+
+.recent-label {
+  margin: 0 0 var(--spacing-xs);
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.recent-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-button {
+  padding: 0.4rem 1rem;
+}
+
+/* =================================
    Animations
 ================================= */
 
@@ -502,6 +529,7 @@ nav a:focus-visible {
 /* Respect users who prefer reduced motion (accessibility) */
 @media (prefers-reduced-motion: reduce) {
   .country-card,
+  .saved-item,
   .city-card,
   .attraction-card {
     animation: none;

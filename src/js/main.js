@@ -1,5 +1,9 @@
 // Application entry point: wires modules and event listeners together
-import { getInitialView, showView, initNavigation } from "./modules/navigation.js";
+import {
+  getInitialView,
+  showView,
+  initNavigation,
+} from "./modules/navigation.js";
 import { searchCities } from "./api/geoapify.js";
 import { getTopAttractions } from "./api/wikipedia.js";
 import { getCountryInfo } from "./api/countries.js";
@@ -9,6 +13,8 @@ import {
   removeFavorite,
   toggleFavorite,
 } from "./modules/favorites.js";
+import { addRecentSearch, renderRecentSearches } from "./modules/history.js";
+import { loadItem, saveItem } from "./services/storage.js";
 import {
   renderAttractions,
   renderCityResults,
@@ -20,6 +26,7 @@ import {
 // HTML elements
 const searchForm = document.querySelector("#search-form");
 const citySearch = document.querySelector("#city-search");
+const recentSearches = document.querySelector("#recent-searches");
 const searchResults = document.querySelector("#search-results");
 const cityName = document.querySelector("#city-name");
 const cityLocation = document.querySelector("#city-location");
@@ -29,6 +36,8 @@ const favoriteButton = document.querySelector("#add-to-favorites");
 const backButton = document.querySelector("#back-to-search");
 const savedCitiesList = document.querySelector("#saved-cities-list");
 const savedAttractionsList = document.querySelector("#saved-attractions-list");
+
+const LAST_CITY_KEY = "travelexplorer-last-city";
 
 let selectedCity = null;
 
@@ -104,23 +113,44 @@ function handleAttractionToggle(attraction) {
 }
 
 /**
- * Search for cities and display the results.
- * @param {SubmitEvent} event
+ * Search for cities, display the results, and remember the search.
+ * @param {string} query
  */
-async function handleSearch(event) {
-  event.preventDefault();
-
-  const query = citySearch.value.trim();
-  if (!query) return;
+async function runSearch(query) {
+  const term = query.trim();
+  if (!term) return;
 
   renderMessage(searchResults, "Searching cities...");
 
   try {
-    const cities = await searchCities(query);
+    const cities = await searchCities(term);
     renderCityResults(cities, searchResults, selectCity);
+
+    if (cities.length) {
+      addRecentSearch(term);
+      renderRecentSearches(recentSearches, handleRecentSearch);
+    }
   } catch (error) {
     renderMessage(searchResults, error.message);
   }
+}
+
+/**
+ * Handle the search form being submitted.
+ * @param {SubmitEvent} event
+ */
+function handleSearch(event) {
+  event.preventDefault();
+  runSearch(citySearch.value);
+}
+
+/**
+ * Run a search again when a recent search button is clicked.
+ * @param {string} term
+ */
+function handleRecentSearch(term) {
+  citySearch.value = term;
+  runSearch(term);
 }
 
 /**
@@ -129,6 +159,7 @@ async function handleSearch(event) {
  */
 async function selectCity(city) {
   selectedCity = toCity(city);
+  saveItem(LAST_CITY_KEY, selectedCity);
   updateFavoriteButton();
 
   showView("details-view");
@@ -185,7 +216,23 @@ function setupEventListeners() {
   backButton.addEventListener("click", () => showView("search-view"));
 }
 
-// Initialize application
-showView(getInitialView());
-setupEventListeners();
-refreshSavedLists();
+/**
+ * Show the right view when the page loads. A refresh on the city page
+ * restores the last viewed city from localStorage.
+ */
+function initApp() {
+  setupEventListeners();
+  refreshSavedLists();
+  renderRecentSearches(recentSearches, handleRecentSearch);
+
+  const initialView = getInitialView();
+  const lastCity = loadItem(LAST_CITY_KEY, null);
+
+  if (initialView === "details-view" && lastCity) {
+    selectCity(lastCity);
+  } else {
+    showView(initialView === "details-view" ? "search-view" : initialView);
+  }
+}
+
+initApp();
