@@ -112,29 +112,20 @@
           <h2>My Travel Planner</h2>
 
           <p>
-            Organize your favorite destinations and create
-            your own travel itinerary.
+            Keep track of the destinations and attractions you want
+            to visit.
           </p>
 
-          <section id="saved-destinations">
-            <h3>My Saved Destinations</h3>
-            <p>Your favorite destinations will appear here.</p>
+          <section id="saved-destinations" aria-labelledby="saved-destinations-heading">
+            <h3 id="saved-destinations-heading">My Saved Destinations</h3>
+            <div id="saved-cities-list" aria-live="polite"></div>
           </section>
 
-          <section id="daily-itinerary">
-            <h3>My Daily Itinerary</h3>
-
-            <div id="itinerary-days">
-              <article class="itinerary-day">
-                <h4>Day 1</h4>
-                <p>No activities added yet.</p>
-              </article>
-            </div>
+          <section id="saved-attractions" aria-labelledby="saved-attractions-heading">
+            <h3 id="saved-attractions-heading">My Saved Attractions</h3>
+            <div id="saved-attractions-list" aria-live="polite"></div>
           </section>
         </section>
-
-      </div>
-    </main>
 
     <!-- Footer -->
     <footer>
